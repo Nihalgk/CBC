@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gender-Based Anemia Analysis — IISc Project</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: #FFFFFF;
+    color: #000;
+    line-height: 1.55;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 45px 35px;
+}
+
+/* Header */
+.title {
+    text-align: center;
+    margin-bottom: 26px;
+    padding-bottom: 14px;
+    border-bottom: 1.5px solid #000;
+}
+.title h1 {
+    font-size: 1.5em;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-bottom: 5px;
+}
+.title .meta {
+    font-size: 0.82em;
+    color: #555;
+    font-style: italic;
+}
+
+/* KPI Strip */
+.kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 28px;
+}
+@media (max-width: 650px) {
+    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+}
+.kpi {
+    border: 1px solid #CCC;
+    padding: 16px;
+    text-align: center;
+}
+.kpi .num {
+    font-size: 2em;
+    font-weight: 700;
+    line-height: 1.1;
+}
+.kpi .lab {
+    font-size: 0.78em;
+    color: #555;
+    margin-top: 4px;
+    font-family: Arial, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Section */
+.section {
+    font-size: 1.05em;
+    font-weight: 700;
+    margin: 28px 0 12px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #999;
+}
+
+/* Charts row */
+.charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 10px;
+}
+@media (max-width: 700px) {
+    .charts-row { grid-template-columns: 1fr; }
+}
+.chart-box {
+    border: 1px solid #CCC;
+    padding: 18px;
+}
+.chart-box h3 {
+    font-family: Arial, sans-serif;
+    font-size: 0.8em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #444;
+    text-align: center;
+    margin-bottom: 12px;
+}
+
+.fig-legend {
+    font-size: 0.8em;
+    color: #444;
+    font-style: italic;
+    margin: 8px 0 24px;
+    line-height: 1.5;
+}
+
+/* Cross-tab table */
+.xtab {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88em;
+    font-family: Arial, sans-serif;
+    margin-bottom: 6px;
+}
+.xtab th {
+    background: #000;
+    color: #FFF;
+    padding: 10px 12px;
+    text-align: center;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.xtab th:first-child { text-align: left; }
+.xtab td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #DDD;
+    text-align: center;
+}
+.xtab td:first-child {
+    text-align: left;
+    font-weight: 600;
+}
+.xtab tr:last-child td {
+    border-bottom: 2px solid #000;
+    font-weight: 700;
+}
+.xtab .highlight {
+    background: #FFFDE7;
+    font-weight: 700;
+}
+
+/* Patient table toggle */
+.toggle-btn {
+    display: inline-block;
+    cursor: pointer;
+    padding: 8px 18px;
+    border: 1px solid #AAA;
+    background: #F8F8F5;
+    font-family: Arial, sans-serif;
+    font-size: 0.82em;
+    font-weight: 600;
+    margin: 8px 8px 8px 0;
+    transition: background 0.15s;
+}
+.toggle-btn:hover { background: #EEEEE8; }
+.toggle-btn.active { background: #E8E7DE; border-color: #666; }
+
+.patient-panel {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease-in-out;
+}
+.patient-panel.open {
+    max-height: 5000px;
+}
+.panel-inner {
+    padding: 12px 0;
+}
+
+.pt-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85em;
+    font-family: Arial, sans-serif;
+}
+.pt-tbl th {
+    background: #E8E7E0;
+    padding: 9px 12px;
+    text-align: left;
+    font-size: 0.78em;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #444;
+    border-bottom: 1.5px solid #AAA;
+}
+.pt-tbl td {
+    padding: 7px 12px;
+    border-bottom: 1px solid #E8E6DE;
+}
+.pt-tbl tr:hover { background: #F8F8F5; }
+.hb { font-weight: 700; }
+.idx { color: #999; font-size: 0.82em; }
+.tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px solid;
+    font-size: 0.82em;
+    font-weight: 600;
+    background: transparent;
+}
+
+/* Finding box */
+.finding {
+    border: 1px solid #CCC;
+    padding: 16px 20px;
+    margin: 16px 0;
+    background: #FAFAF8;
+    font-size: 0.92em;
+    line-height: 1.7;
+}
+.finding strong { color: #333; }
+
+.footer {
+    text-align: center;
+    margin-top: 36px;
+    padding-top: 12px;
+    border-top: 1px solid #CCC;
+    font-size: 0.75em;
+    color: #999;
+}
+</style>
+</head>
+<body>
+
+<div class="title">
+    <h1>Gender-Based Analysis of Anemia Severity<br>in Sickle Cell Screening Cohort</h1>
+    <div class="meta">IISc Sickle Cell Diagnostic &amp; Research Project &bull; n = 77 patients with confirmed gender &bull; February 2026</div>
+</div>
+
+<!-- KPI Strip -->
+<div class="kpi-strip">
+    <div class="kpi">
+        <div class="num" style="color:#2E5E8E">35</div>
+        <div class="lab">Male Patients</div>
+    </div>
+    <div class="kpi">
+        <div class="num" style="color:#8B3A62">42</div>
+        <div class="lab">Female Patients</div>
+    </div>
+    <div class="kpi">
+        <div class="num" style="color:#2E5E8E">80.0%</div>
+        <div class="lab">Males Anemic</div>
+    </div>
+    <div class="kpi">
+        <div class="num" style="color:#8B3A62">71.4%</div>
+        <div class="lab">Females Anemic</div>
+    </div>
+</div>
+
+<!-- Figure 1: Box Plot + Stacked Bar -->
+<div class="section">Figure 1 — Hemoglobin Distribution by Gender</div>
+
+<div class="charts-row">
+    <div class="chart-box">
+        <h3>A. Hb Distribution (Box Plot)</h3>
+        <canvas id="boxChart" height="280"></canvas>
+    </div>
+    <div class="chart-box">
+        <h3>B. Severity × Gender</h3>
+        <canvas id="stackedBar" height="280"></canvas>
+    </div>
+</div>
+
+<div class="fig-legend">
+    <strong>Figure 1.</strong> (A) Box plot of hemoglobin distribution comparing male and female patients.
+    Horizontal line = median, box = IQR (25th–75th percentile), whiskers = 1.5×IQR.
+    (B) Stacked bar chart showing anemia severity classification by gender.
+    Male median Hb = 12.0 g/dL (n=35); Female median Hb = 11.1 g/dL (n=42).
+</div>
+
+<!-- Key Finding -->
+<div class="finding">
+    <strong>Key Finding:</strong> Among Sickle Cell Trait (AS) carriers,
+    <strong>66.7%</strong> of females show anemia
+    (18/27)
+    compared to <strong>76.5%</strong> of males
+    (13/17),
+    suggesting comparable anemia rates across genders.
+</div>
+
+<!-- Table 1: Cross-Tab -->
+<div class="section">Table 1 — Gender × HPLC Diagnosis Cross-Tabulation</div>
+
+<table class="xtab">
+    <thead>
+        <tr>
+            <th>HPLC Diagnosis</th>
+            <th style="color:#7CB9E8">Male</th>
+            <th style="color:#F4A4C0">Female</th>
+            <th>Total</th>
+        </tr>
+    </thead>
+    <tbody>
+
+        <tr class="highlight">
+            <td>Disease (SS)</td>
+            <td>1</td>
+            <td>0</td>
+            <td>1</td>
+        </tr>
+        <tr class="highlight">
+            <td>Trait (AS)</td>
+            <td>17</td>
+            <td>27</td>
+            <td>44</td>
+        </tr>
+        <tr>
+            <td>Normal (AA)</td>
+            <td>17</td>
+            <td>15</td>
+            <td>32</td>
+        </tr>
+        <tr>
+            <td>Total</td>
+            <td>35</td>
+            <td>42</td>
+            <td>77</td>
+        </tr>
+    </tbody>
+</table>
+
+<!-- Table 2: Gender × Severity -->
+<div class="section">Table 2 — Gender × Anemia Severity Cross-Tabulation</div>
+
+<table class="xtab">
+    <thead>
+        <tr>
+            <th>CBC Classification</th>
+            <th style="color:#7CB9E8">Male</th>
+            <th style="color:#F4A4C0">Female</th>
+            <th>Total</th>
+        </tr>
+    </thead>
+    <tbody>
+
+        <tr class="highlight">
+            <td>Severe</td>
+            <td>0</td>
+            <td>3</td>
+            <td>3</td>
+        </tr>
+        <tr>
+            <td>Moderate</td>
+            <td>12</td>
+            <td>15</td>
+            <td>27</td>
+        </tr>
+        <tr>
+            <td>Mild</td>
+            <td>16</td>
+            <td>12</td>
+            <td>28</td>
+        </tr>
+        <tr>
+            <td>Normal</td>
+            <td>7</td>
+            <td>12</td>
+            <td>19</td>
+        </tr>
+        <tr>
+            <td>Total</td>
+            <td>35</td>
+            <td>42</td>
+            <td>77</td>
+        </tr>
+    </tbody>
+</table>
+
+<!-- Patient Lists -->
+<div class="section">Appendix — Patient Lists by Gender</div>
+
+<div>
+    <span class="toggle-btn" id="btn-male" onclick="toggleList('male')">♂ Male (35)</span>
+    <span class="toggle-btn" id="btn-female" onclick="toggleList('female')">♀ Female (42)</span>
+    
+</div>
+
+<div class="patient-panel" id="panel-male">
+    <div class="panel-inner">
+        
+            <table class="pt-tbl">
+                <thead><tr>
+                    <th>#</th><th>ID</th><th>Name</th><th>Hb</th><th>CBC Class</th><th>HPLC Diagnosis</th>
+                </tr></thead>
+                <tbody>
+                <tr>
+                    <td class="idx">1</td>
+                    <td>1077</td>
+                    <td><strong>BHUVAN</strong></td>
+                    <td class="hb">9.5</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#8B0000;border-color:#8B0000">Disease (SS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">2</td>
+                    <td>138</td>
+                    <td><strong>RATHISH</strong></td>
+                    <td class="hb">9.8</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">3</td>
+                    <td>1347</td>
+                    <td><strong>ABHILASH</strong></td>
+                    <td class="hb">10.1</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">4</td>
+                    <td>133</td>
+                    <td><strong>MANVITH</strong></td>
+                    <td class="hb">10.2</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">5</td>
+                    <td>813</td>
+                    <td><strong>KALLERAIAH</strong></td>
+                    <td class="hb">10.4</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">6</td>
+                    <td>329</td>
+                    <td><strong>NANJUNDA</strong></td>
+                    <td class="hb">10.4</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">7</td>
+                    <td>324</td>
+                    <td><strong>TAKSHIL </strong></td>
+                    <td class="hb">10.4</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">8</td>
+                    <td>1506</td>
+                    <td><strong>AJITH</strong></td>
+                    <td class="hb">10.7</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">9</td>
+                    <td>274</td>
+                    <td><strong>SHASHIDHAR</strong></td>
+                    <td class="hb">10.8</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">10</td>
+                    <td>322</td>
+                    <td><strong>SIDDARTH</strong></td>
+                    <td class="hb">10.8</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">11</td>
+                    <td>648</td>
+                    <td><strong>POOJITH</strong></td>
+                    <td class="hb">10.8</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">12</td>
+                    <td>798</td>
+                    <td><strong>MURTHY</strong></td>
+                    <td class="hb">10.9</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">13</td>
+                    <td>127</td>
+                    <td><strong>ADHITHYA</strong></td>
+                    <td class="hb">11.5</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">14</td>
+                    <td>1329</td>
+                    <td><strong>YASHWANTH</strong></td>
+                    <td class="hb">11.5</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">15</td>
+                    <td>1288</td>
+                    <td><strong>INDRA </strong></td>
+                    <td class="hb">11.8</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">16</td>
+                    <td>1305</td>
+                    <td><strong>BASAVARAJU</strong></td>
+                    <td class="hb">11.9</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">17</td>
+                    <td>1294</td>
+                    <td><strong>VINOD KUMAR</strong></td>
+                    <td class="hb">11.9</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">18</td>
+                    <td>1303</td>
+                    <td><strong>CHANDU</strong></td>
+                    <td class="hb">12.0</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">19</td>
+                    <td>816</td>
+                    <td><strong>MAHESH </strong></td>
+                    <td class="hb">12.1</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">20</td>
+                    <td>1565</td>
+                    <td><strong>KRISHNA</strong></td>
+                    <td class="hb">12.3</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">21</td>
+                    <td>1326</td>
+                    <td><strong>BYRAVA</strong></td>
+                    <td class="hb">12.3</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">22</td>
+                    <td>697</td>
+                    <td><strong>MAHESH</strong></td>
+                    <td class="hb">12.3</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">23</td>
+                    <td>1365</td>
+                    <td><strong>PRAITHAM</strong></td>
+                    <td class="hb">12.4</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">24</td>
+                    <td>1351</td>
+                    <td><strong>SHEKARNAYAKA</strong></td>
+                    <td class="hb">12.6</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">25</td>
+                    <td>129</td>
+                    <td><strong>CHNADU </strong></td>
+                    <td class="hb">12.6</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">26</td>
+                    <td>321</td>
+                    <td><strong>SHARATH</strong></td>
+                    <td class="hb">12.7</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">27</td>
+                    <td>1156</td>
+                    <td><strong>ADARSH</strong></td>
+                    <td class="hb">12.9</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">28</td>
+                    <td>1317</td>
+                    <td><strong>HARSHITH</strong></td>
+                    <td class="hb">13.0</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">29</td>
+                    <td>323</td>
+                    <td><strong>PUNITH </strong></td>
+                    <td class="hb">13.2</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">30</td>
+                    <td>343</td>
+                    <td><strong>KARTHIK </strong></td>
+                    <td class="hb">13.6</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">31</td>
+                    <td>1314</td>
+                    <td><strong>VINUTH</strong></td>
+                    <td class="hb">13.7</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">32</td>
+                    <td>1339</td>
+                    <td><strong>KARTHIK </strong></td>
+                    <td class="hb">13.9</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">33</td>
+                    <td>989</td>
+                    <td><strong>NAGARAJU </strong></td>
+                    <td class="hb">14.1</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">34</td>
+                    <td>802</td>
+                    <td><strong>MAHADEVA</strong></td>
+                    <td class="hb">17.3</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">35</td>
+                    <td>823</td>
+                    <td><strong>SARU</strong></td>
+                    <td class="hb">17.9</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr></tbody>
+            </table>
+    </div>
+</div>
+
+<div class="patient-panel" id="panel-female">
+    <div class="panel-inner">
+        
+            <table class="pt-tbl">
+                <thead><tr>
+                    <th>#</th><th>ID</th><th>Name</th><th>Hb</th><th>CBC Class</th><th>HPLC Diagnosis</th>
+                </tr></thead>
+                <tbody>
+                <tr>
+                    <td class="idx">1</td>
+                    <td>1566</td>
+                    <td><strong>BHAGYA</strong></td>
+                    <td class="hb">7.2</td>
+                    <td><span class="tag" style="color:#990000;border-color:#990000">Severe</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">2</td>
+                    <td>174</td>
+                    <td><strong>POORNIMA</strong></td>
+                    <td class="hb">7.3</td>
+                    <td><span class="tag" style="color:#990000;border-color:#990000">Severe</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">3</td>
+                    <td>171</td>
+                    <td><strong>NIKVEDITHA</strong></td>
+                    <td class="hb">7.8</td>
+                    <td><span class="tag" style="color:#990000;border-color:#990000">Severe</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">4</td>
+                    <td>1286</td>
+                    <td><strong>SPANDANA</strong></td>
+                    <td class="hb">8.5</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">5</td>
+                    <td>817</td>
+                    <td><strong>BHAVANI</strong></td>
+                    <td class="hb">8.7</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">6</td>
+                    <td>1356</td>
+                    <td><strong>ANU</strong></td>
+                    <td class="hb">8.7</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">7</td>
+                    <td>814</td>
+                    <td><strong>SAVITHA</strong></td>
+                    <td class="hb">9.3</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">8</td>
+                    <td>1478</td>
+                    <td><strong>INDRANI</strong></td>
+                    <td class="hb">9.5</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">9</td>
+                    <td>829</td>
+                    <td><strong>PRAVATHI</strong></td>
+                    <td class="hb">10.0</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">10</td>
+                    <td>818</td>
+                    <td><strong>KAVYA</strong></td>
+                    <td class="hb">10.0</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">11</td>
+                    <td>804</td>
+                    <td><strong>LAKSHMI</strong></td>
+                    <td class="hb">10.1</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">12</td>
+                    <td>1244</td>
+                    <td><strong>ANITHA</strong></td>
+                    <td class="hb">10.1</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">13</td>
+                    <td>1544</td>
+                    <td><strong>MANGALAMMA</strong></td>
+                    <td class="hb">10.1</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">14</td>
+                    <td>487</td>
+                    <td><strong>ALISHA</strong></td>
+                    <td class="hb">10.2</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">15</td>
+                    <td>318</td>
+                    <td><strong>KAVITHA</strong></td>
+                    <td class="hb">10.6</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">16</td>
+                    <td>1511</td>
+                    <td><strong>AKSHMI</strong></td>
+                    <td class="hb">10.8</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">17</td>
+                    <td>1461</td>
+                    <td><strong>PRATHIKSHA</strong></td>
+                    <td class="hb">10.9</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">18</td>
+                    <td>205</td>
+                    <td><strong>AMRUTHA</strong></td>
+                    <td class="hb">10.9</td>
+                    <td><span class="tag" style="color:#CC7722;border-color:#CC7722">Moderate</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">19</td>
+                    <td>200</td>
+                    <td><strong>ANJALI</strong></td>
+                    <td class="hb">11.0</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">20</td>
+                    <td>193</td>
+                    <td><strong>MONIKA</strong></td>
+                    <td class="hb">11.1</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">21</td>
+                    <td>796</td>
+                    <td><strong>VEDA</strong></td>
+                    <td class="hb">11.1</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">22</td>
+                    <td>1155</td>
+                    <td><strong>KRUPA</strong></td>
+                    <td class="hb">11.1</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">23</td>
+                    <td>805</td>
+                    <td><strong>KAVYA 31</strong></td>
+                    <td class="hb">11.1</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">24</td>
+                    <td>1368</td>
+                    <td><strong>SOWJANA</strong></td>
+                    <td class="hb">11.5</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">25</td>
+                    <td>1300</td>
+                    <td><strong>SAVITHA</strong></td>
+                    <td class="hb">11.7</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">26</td>
+                    <td>1287</td>
+                    <td><strong>APOORVA</strong></td>
+                    <td class="hb">11.7</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">27</td>
+                    <td>647</td>
+                    <td><strong>SARASWATHI</strong></td>
+                    <td class="hb">11.8</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">28</td>
+                    <td>1293</td>
+                    <td><strong>NANDINI</strong></td>
+                    <td class="hb">11.8</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">29</td>
+                    <td>139</td>
+                    <td><strong>ANKITHA</strong></td>
+                    <td class="hb">11.9</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">30</td>
+                    <td>1281</td>
+                    <td><strong>ROJA </strong></td>
+                    <td class="hb">11.9</td>
+                    <td><span class="tag" style="color:#C5B358;border-color:#C5B358">Mild</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">31</td>
+                    <td>130</td>
+                    <td><strong>MARRY</strong></td>
+                    <td class="hb">12.0</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">32</td>
+                    <td>820</td>
+                    <td><strong>DEEPA</strong></td>
+                    <td class="hb">12.1</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">33</td>
+                    <td>1149</td>
+                    <td><strong>SINCHANA</strong></td>
+                    <td class="hb">12.6</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">34</td>
+                    <td>873</td>
+                    <td><strong>SANAVI</strong></td>
+                    <td class="hb">12.8</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">35</td>
+                    <td>1081</td>
+                    <td><strong>ROJA </strong></td>
+                    <td class="hb">13.0</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">36</td>
+                    <td>1338</td>
+                    <td><strong>SINCHANA </strong></td>
+                    <td class="hb">13.0</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">37</td>
+                    <td>1360</td>
+                    <td><strong>SUNITHA</strong></td>
+                    <td class="hb">13.1</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#145A32;border-color:#145A32">Normal (AA)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">38</td>
+                    <td>815</td>
+                    <td><strong>PRIYA</strong></td>
+                    <td class="hb">13.6</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">39</td>
+                    <td>827</td>
+                    <td><strong>CHIKKAMMA</strong></td>
+                    <td class="hb">13.7</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">40</td>
+                    <td>234</td>
+                    <td><strong>SANJANA</strong></td>
+                    <td class="hb">15.0</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">41</td>
+                    <td>834</td>
+                    <td><strong>SUSHEELA</strong></td>
+                    <td class="hb">20.3</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr>
+                <tr>
+                    <td class="idx">42</td>
+                    <td>809</td>
+                    <td><strong>RECHAL</strong></td>
+                    <td class="hb">21.6</td>
+                    <td><span class="tag" style="color:#228B22;border-color:#228B22">Normal</span></td>
+                    <td><span class="tag" style="color:#1B4F72;border-color:#1B4F72">Trait (AS)</span></td>
+                </tr></tbody>
+            </table>
+    </div>
+</div>
+
+<div class="footer">
+    Gender inferred from patient names &bull;
+    WHO Hemoglobin Thresholds &bull;
+    IISc Sickle Cell Diagnostic &amp; Research Project
+</div>
+
+<script>
+const D = {"male_hb": [9.5, 9.8, 10.1, 10.2, 10.4, 10.4, 10.4, 10.7, 10.8, 10.8, 10.8, 10.9, 11.5, 11.5, 11.8, 11.9, 11.9, 12.0, 12.1, 12.3, 12.3, 12.3, 12.4, 12.6, 12.6, 12.7, 12.9, 13.0, 13.2, 13.6, 13.7, 13.9, 14.1, 17.3, 17.9], "female_hb": [7.2, 7.3, 7.8, 8.5, 8.7, 8.7, 9.3, 9.5, 10.0, 10.0, 10.1, 10.1, 10.1, 10.2, 10.6, 10.8, 10.9, 10.9, 11.0, 11.1, 11.1, 11.1, 11.1, 11.5, 11.7, 11.7, 11.8, 11.8, 11.9, 11.9, 12.0, 12.1, 12.6, 12.8, 13.0, 13.0, 13.1, 13.6, 13.7, 15.0, 20.3, 21.6], "male_stats": {"min": 9.5, "q1": 10.8, "median": 12.0, "q3": 12.8, "max": 15.8, "mean": 12.1, "outliers": [17.3, 17.9], "n": 35}, "female_stats": {"min": 7.2, "q1": 10.1, "median": 11.1, "q3": 12.1, "max": 15.0, "mean": 11.5, "outliers": [20.3, 21.6], "n": 42}, "severity_order": ["Severe", "Moderate", "Mild", "Normal"], "gender_sev_male": [0, 12, 16, 7], "gender_sev_female": [3, 15, 12, 12], "sev_colors": ["#990000", "#CC7722", "#C5B358", "#228B22"], "hplc_present": ["Disease (SS)", "Trait (AS)", "Normal (AA)"], "gender_hplc_male": [1, 17, 17], "gender_hplc_female": [0, 27, 15]};
+
+// ═══ Box Plot (using bar chart hack) ═══
+const bCtx = document.getElementById('boxChart').getContext('2d');
+
+// Draw box plots using floating bars
+new Chart(bCtx, {
+    type: 'bar',
+    data: {
+        labels: [
+            ['Male', '(n=' + D.male_stats.n + ')'],
+            ['Female', '(n=' + D.female_stats.n + ')']
+        ],
+        datasets: [
+            // Whisker low → Q1
+            {
+                label: 'Lower Whisker',
+                data: [
+                    [D.male_stats.min, D.male_stats.q1],
+                    [D.female_stats.min, D.female_stats.q1]
+                ],
+                backgroundColor: ['rgba(46, 94, 142, 0.15)', 'rgba(139, 58, 98, 0.15)'],
+                borderColor: ['#2E5E8E', '#8B3A62'],
+                borderWidth: 1,
+                barPercentage: 0.5,
+            },
+            // Q1 → Median
+            {
+                label: 'Q1 to Median',
+                data: [
+                    [D.male_stats.q1, D.male_stats.median],
+                    [D.female_stats.q1, D.female_stats.median]
+                ],
+                backgroundColor: ['rgba(46, 94, 142, 0.45)', 'rgba(139, 58, 98, 0.45)'],
+                borderColor: ['#2E5E8E', '#8B3A62'],
+                borderWidth: 1.5,
+                barPercentage: 0.5,
+            },
+            // Median → Q3
+            {
+                label: 'Median to Q3',
+                data: [
+                    [D.male_stats.median, D.male_stats.q3],
+                    [D.female_stats.median, D.female_stats.q3]
+                ],
+                backgroundColor: ['rgba(46, 94, 142, 0.3)', 'rgba(139, 58, 98, 0.3)'],
+                borderColor: ['#2E5E8E', '#8B3A62'],
+                borderWidth: 1.5,
+                barPercentage: 0.5,
+            },
+            // Q3 → Whisker high
+            {
+                label: 'Upper Whisker',
+                data: [
+                    [D.male_stats.q3, D.male_stats.max],
+                    [D.female_stats.q3, D.female_stats.max]
+                ],
+                backgroundColor: ['rgba(46, 94, 142, 0.15)', 'rgba(139, 58, 98, 0.15)'],
+                borderColor: ['#2E5E8E', '#8B3A62'],
+                borderWidth: 1,
+                barPercentage: 0.5,
+            },
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        indexAxis: 'x',
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                callbacks: {
+                    title: ctx => ctx[0].label.replace(',', ' '),
+                    label: function(ctx) {
+                        const s = ctx.dataIndex === 0 ? D.male_stats : D.female_stats;
+                        return [
+                            'Min: ' + s.min,
+                            'Q1: ' + s.q1,
+                            'Median: ' + s.median,
+                            'Mean: ' + s.mean,
+                            'Q3: ' + s.q3,
+                            'Max: ' + s.max,
+                        ];
+                    }
+                },
+                backgroundColor: '#000',
+            }
+        },
+        scales: {
+            x: {
+                stacked: false,
+                ticks: { font: { family: "Georgia", size: 12 }, color: '#000' },
+                grid: { display: false },
+                border: { color: '#000', width: 1 },
+            },
+            y: {
+                title: {
+                    display: true,
+                    text: 'Hemoglobin (g/dL)',
+                    font: { family: "Georgia", size: 12, weight: 'bold' },
+                    color: '#000',
+                },
+                ticks: { font: { family: "Georgia", size: 11 }, color: '#000', stepSize: 2 },
+                grid: { color: '#E8E6DE', lineWidth: 0.5 },
+                border: { color: '#000', width: 1 },
+                min: 6,
+            }
+        },
+        animation: {
+            duration: 800,
+            onComplete: function() {
+                const chart = this;
+                const ctx2 = chart.ctx;
+                ctx2.font = 'bold 11px Georgia';
+                ctx2.fillStyle = '#000';
+                ctx2.textAlign = 'center';
+                // Draw median lines
+                [D.male_stats, D.female_stats].forEach((s, i) => {
+                    const meta = chart.getDatasetMeta(1).data[i];
+                    const yPix = chart.scales.y.getPixelForValue(s.median);
+                    ctx2.fillText('Md: ' + s.median, meta.x, yPix - 6);
+                });
+            }
+        }
+    }
+});
+
+// ═══ Stacked Bar ═══
+const sCtx = document.getElementById('stackedBar').getContext('2d');
+new Chart(sCtx, {
+    type: 'bar',
+    data: {
+        labels: ['Male', 'Female'],
+        datasets: D.severity_order.map((sev, i) => ({
+            label: sev,
+            data: [D.gender_sev_male[i], D.gender_sev_female[i]],
+            backgroundColor: D.sev_colors[i] + 'CC',
+            borderColor: D.sev_colors[i],
+            borderWidth: 1,
+        }))
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    font: { family: "Georgia", size: 11 },
+                    color: '#333',
+                    usePointStyle: true,
+                    pointStyleWidth: 10,
+                    padding: 12,
+                }
+            },
+            tooltip: {
+                backgroundColor: '#000',
+                titleFont: { family: "Georgia" },
+                bodyFont: { family: "Georgia" },
+            }
+        },
+        scales: {
+            x: {
+                stacked: true,
+                ticks: { font: { family: "Georgia", size: 12 }, color: '#000' },
+                grid: { display: false },
+                border: { color: '#000', width: 1 },
+            },
+            y: {
+                stacked: true,
+                title: {
+                    display: true,
+                    text: 'Number of Patients',
+                    font: { family: "Georgia", size: 12, weight: 'bold' },
+                    color: '#000',
+                },
+                ticks: { font: { family: "Georgia", size: 11 }, color: '#000', stepSize: 5 },
+                grid: { color: '#E8E6DE', lineWidth: 0.5 },
+                border: { color: '#000', width: 1 },
+                beginAtZero: true,
+            }
+        }
+    }
+});
+
+// ═══ Toggle Patient Lists ═══
+let activeList = null;
+function toggleList(id) {
+    const p = document.getElementById('panel-' + id);
+    const b = document.getElementById('btn-' + id);
+    if (activeList && activeList !== id) {
+        document.getElementById('panel-' + activeList).classList.remove('open');
+        document.getElementById('btn-' + activeList).classList.remove('active');
+    }
+    if (p.classList.contains('open')) {
+        p.classList.remove('open');
+        b.classList.remove('active');
+        activeList = null;
+    } else {
+        p.classList.add('open');
+        b.classList.add('active');
+        activeList = id;
+        setTimeout(() => p.scrollIntoView({ behavior:'smooth', block:'nearest' }), 120);
+    }
+}
+</script>
+</body>
+</html>

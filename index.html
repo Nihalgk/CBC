@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IISc Sickle Cell Analysis Portal</title>
+    <meta name="description"
+        content="Interactive dashboards for CBC classification and HPLC genotype analysis — IISc Sickle Cell Diagnostic & Research Project">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a14;
+            color: #e8e6df;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Ambient Background ── */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(120, 90, 40, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(60, 50, 80, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(100, 70, 30, 0.05) 0%, transparent 50%);
+            z-index: 0;
+            animation: drift 30s ease-in-out infinite alternate;
+        }
+
+        @keyframes drift {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+
+            100% {
+                transform: translate(30px, -20px) rotate(2deg);
+            }
+        }
+
+        /* ── Layout ── */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 32px;
+        }
+
+        /* ── Header ── */
+        header {
+            text-align: center;
+            padding: 72px 0 56px;
+            border-bottom: 1px solid rgba(200, 180, 130, 0.15);
+        }
+
+        .institution-badge {
+            display: inline-block;
+            padding: 6px 20px;
+            border: 1px solid rgba(200, 180, 130, 0.25);
+            border-radius: 20px;
+            font-size: 0.72em;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: #c8b482;
+            margin-bottom: 24px;
+            backdrop-filter: blur(8px);
+            background: rgba(200, 180, 130, 0.04);
+        }
+
+        h1 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 2.8em;
+            font-weight: 700;
+            line-height: 1.2;
+            color: #f0ece4;
+            margin-bottom: 16px;
+            letter-spacing: -0.5px;
+        }
+
+        h1 span {
+            display: block;
+            font-size: 0.42em;
+            font-family: 'Inter', sans-serif;
+            font-weight: 400;
+            color: #9a9588;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 12px;
+        }
+
+        .hero-stats {
+            display: flex;
+            justify-content: center;
+            gap: 48px;
+            margin-top: 32px;
+        }
+
+        .hero-stat {
+            text-align: center;
+        }
+
+        .hero-stat .num {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.2em;
+            font-weight: 700;
+            color: #c8b482;
+            line-height: 1;
+        }
+
+        .hero-stat .lab {
+            font-size: 0.7em;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #7a7568;
+            margin-top: 6px;
+        }
+
+        /* ── Section Headers ── */
+        .section-label {
+            font-size: 0.7em;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #c8b482;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.6em;
+            font-weight: 600;
+            color: #f0ece4;
+            margin-bottom: 8px;
+        }
+
+        .section-desc {
+            font-size: 0.9em;
+            color: #8a8478;
+            line-height: 1.6;
+            max-width: 600px;
+        }
+
+        /* ── Dashboard Cards ── */
+        .dashboards {
+            padding: 64px 0;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 36px;
+        }
+
+        @media (max-width: 700px) {
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            position: relative;
+            border: 1px solid rgba(200, 180, 130, 0.12);
+            border-radius: 16px;
+            padding: 32px 28px;
+            background: rgba(18, 18, 28, 0.6);
+            backdrop-filter: blur(12px);
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            opacity: 0;
+            transition: opacity 0.35s;
+        }
+
+        .card:hover {
+            border-color: rgba(200, 180, 130, 0.3);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card-icon {
+            font-size: 1.8em;
+            margin-bottom: 14px;
+        }
+
+        .card h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #f0ece4;
+            margin-bottom: 8px;
+        }
+
+        .card p {
+            font-size: 0.82em;
+            color: #8a8478;
+            line-height: 1.55;
+        }
+
+        .card .arrow {
+            position: absolute;
+            bottom: 28px;
+            right: 28px;
+            font-size: 1.2em;
+            color: #c8b482;
+            opacity: 0;
+            transform: translateX(-8px);
+            transition: all 0.3s;
+        }
+
+        .card:hover .arrow {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* Card accent colors */
+        .card.overview::before {
+            background: linear-gradient(90deg, #6366f1, #8b5cf6);
+        }
+
+        .card.age::before {
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+        }
+
+        .card.gender::before {
+            background: linear-gradient(90deg, #2e5e8e, #8b3a62);
+        }
+
+        .card.severity::before {
+            background: linear-gradient(90deg, #990000, #228b22);
+        }
+
+        /* ── Correlation Figure Section ── */
+        .correlation {
+            padding: 64px 0;
+            border-top: 1px solid rgba(200, 180, 130, 0.1);
+        }
+
+        .corr-frame {
+            margin-top: 28px;
+            border: 1px solid rgba(200, 180, 130, 0.12);
+            border-radius: 16px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .corr-frame img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .corr-caption {
+            padding: 16px 24px;
+            font-size: 0.78em;
+            color: #7a7568;
+            font-style: italic;
+            border-top: 1px solid rgba(200, 180, 130, 0.08);
+        }
+
+        /* ── Methodology Section ── */
+        .methodology {
+            padding: 64px 0;
+            border-top: 1px solid rgba(200, 180, 130, 0.1);
+        }
+
+        .method-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            margin-top: 28px;
+        }
+
+        @media (max-width: 700px) {
+            .method-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .method-box {
+            border: 1px solid rgba(200, 180, 130, 0.1);
+            border-radius: 12px;
+            padding: 24px;
+            background: rgba(18, 18, 28, 0.4);
+        }
+
+        .method-box h4 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1em;
+            color: #c8b482;
+            margin-bottom: 14px;
+            font-weight: 600;
+        }
+
+        .method-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82em;
+        }
+
+        .method-table th {
+            text-align: left;
+            padding: 7px 10px;
+            color: #9a9588;
+            font-weight: 500;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            border-bottom: 1px solid rgba(200, 180, 130, 0.15);
+        }
+
+        .method-table td {
+            padding: 7px 10px;
+            color: #c4bfb5;
+            border-bottom: 1px solid rgba(200, 180, 130, 0.06);
+        }
+
+        .method-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .tag-severe {
+            color: #f87171;
+        }
+
+        .tag-moderate {
+            color: #fb923c;
+        }
+
+        .tag-mild {
+            color: #fbbf24;
+        }
+
+        .tag-normal {
+            color: #4ade80;
+        }
+
+        /* ── Footer ── */
+        footer {
+            text-align: center;
+            padding: 48px 0;
+            border-top: 1px solid rgba(200, 180, 130, 0.1);
+        }
+
+        footer p {
+            font-size: 0.75em;
+            color: #5a564e;
+            line-height: 1.8;
+        }
+
+        footer a {
+            color: #c8b482;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- ═══ HEADER ═══ -->
+        <header>
+            <div class="institution-badge">IISc Sickle Cell Diagnostic &amp; Research Project</div>
+            <h1>
+                Sickle Cell Analysis Portal
+                <span>Complete Blood Count Classification &amp; HPLC Genotype Correlation</span>
+            </h1>
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <div class="num">82</div>
+                    <div class="lab">Patients Screened</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="num">77</div>
+                    <div class="lab">HPLC Genotyped</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="num">5</div>
+                    <div class="lab">Dashboards</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="num">4</div>
+                    <div class="lab">Genotype Classes</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- ═══ DASHBOARD NAV ═══ -->
+        <section class="dashboards" id="dashboards">
+            <div class="section-label">Interactive Dashboards</div>
+            <div class="section-title">Explore the Analysis</div>
+            <div class="section-desc">Each dashboard presents a different analytical lens on the patient cohort,
+                from severity classification to age-stratified WHO threshold analysis.</div>
+
+            <div class="cards-grid">
+                <a href="dashboard.html" class="card overview" id="nav-overview">
+                    <div class="card-icon">📊</div>
+                    <h3>Main Overview</h3>
+                    <p>KPI summary, classification doughnut chart, hemoglobin distribution, and full searchable patient
+                        table with severity badges.</p>
+                    <span class="arrow">→</span>
+                </a>
+
+                <a href="age_dashboard.html" class="card age" id="nav-age">
+                    <div class="card-icon">🎂</div>
+                    <h3>Age-Stratified Analysis</h3>
+                    <p>WHO age-specific anemia thresholds across Child, Adolescent, and Adult groups. Scatter plots and
+                        reclassification comparison.</p>
+                    <span class="arrow">→</span>
+                </a>
+
+                <a href="gender_dashboard.html" class="card gender" id="nav-gender">
+                    <div class="card-icon">⚤</div>
+                    <h3>Gender-Based Analysis</h3>
+                    <p>Male vs Female hemoglobin box plots, stacked severity bars, and gender × HPLC diagnosis
+                        cross-tabulation tables.</p>
+                    <span class="arrow">→</span>
+                </a>
+
+                <a href="bucket_dashboard.html" class="card severity" id="nav-severity">
+                    <div class="card-icon">🩸</div>
+                    <h3>Severity Buckets</h3>
+                    <p>Academic manuscript-style view with severity bar chart, formal summary table, and expandable
+                        patient lists per bucket.</p>
+                    <span class="arrow">→</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- ═══ CORRELATION FIGURE ═══ -->
+        <section class="correlation" id="correlation">
+            <div class="section-label">Static Figure</div>
+            <div class="section-title">CBC × HPLC Correlation</div>
+            <div class="section-desc">Three-panel publication-ready figure: Clinical Clusters, Hb by Genotype, and
+                Screening Overview.</div>
+
+            <div class="corr-frame">
+                <img src="IISc_Project_Dashboard.png"
+                    alt="CBC × HPLC Correlation Dashboard — 3-panel figure showing clinical clusters, Hb by genotype box plot, and screening histogram"
+                    loading="lazy">
+                <div class="corr-caption">
+                    <strong>Figure.</strong> (Left) Scatter plot of Hb vs S-window coloured by HPLC diagnosis.
+                    (Centre) Box plot of hemoglobin distribution by genotype with jittered data points.
+                    (Right) Stacked histogram of Hb distribution with WHO severity thresholds.
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══ METHODOLOGY ═══ -->
+        <section class="methodology" id="methodology">
+            <div class="section-label">Clinical Framework</div>
+            <div class="section-title">Classification Methodology</div>
+
+            <div class="method-grid">
+                <div class="method-box">
+                    <h4>CBC — WHO Hemoglobin Thresholds</h4>
+                    <table class="method-table">
+                        <thead>
+                            <tr>
+                                <th>Classification</th>
+                                <th>Hb Range (g/dL)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="tag-severe">Severe Anemia</td>
+                                <td>&lt; 8.0</td>
+                            </tr>
+                            <tr>
+                                <td class="tag-moderate">Moderate Anemia</td>
+                                <td>8.0 – 10.9</td>
+                            </tr>
+                            <tr>
+                                <td class="tag-mild">Mild Anemia</td>
+                                <td>11.0 – 11.9</td>
+                            </tr>
+                            <tr>
+                                <td class="tag-mild">Gender-Dependent</td>
+                                <td>12.0 – 13.0</td>
+                            </tr>
+                            <tr>
+                                <td class="tag-normal">Normal</td>
+                                <td>&gt; 13.0</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="method-box">
+                    <h4>HPLC — Genotype Classification</h4>
+                    <table class="method-table">
+                        <thead>
+                            <tr>
+                                <th>Genotype</th>
+                                <th>Criteria</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Disease (SS)</td>
+                                <td>S-window &gt; 45%</td>
+                            </tr>
+                            <tr>
+                                <td>Sickle-Thal</td>
+                                <td>S-window &gt; 0 &amp; A2 &gt; 3.5</td>
+                            </tr>
+                            <tr>
+                                <td>Trait (AS)</td>
+                                <td>S-window 5–45 or AO 40–70</td>
+                            </tr>
+                            <tr>
+                                <td>Normal (AA)</td>
+                                <td>S-window &lt; 5 or AO &gt; 70</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══ FOOTER ═══ -->
+        <footer>
+            <p>
+                IISc Sickle Cell Diagnostic &amp; Research Project<br>
+                WHO Hemoglobin Thresholds &bull; Trueheme / SickleCert D10 Kit &bull; February 2026<br>
+                Built with Python, Pandas, Chart.js &amp; Matplotlib
+            </p>
+        </footer>
+
+    </div>
+
+</body>
+
+</html>
